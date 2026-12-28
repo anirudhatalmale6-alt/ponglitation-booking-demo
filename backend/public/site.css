@@ -290,3 +290,9 @@ footer{background:var(--soft);border-top:1px solid var(--line);padding:56px 0 30
 .hero h1 .hl{white-space:nowrap}
 .quote-band blockquote .em{color:var(--accent)}
 footer{margin-top:0}
+/* Header carries the full logo — wordmark AND its branch */
+.nav{height:104px}
+.logo img{height:92px;width:auto}
+.nav-links.open{top:104px}
+@media(max-width:900px){ .nav{height:84px} .logo img{height:72px} .nav-links.open{top:84px} }
+@media(max-width:520px){ .nav{height:76px} .logo img{height:64px} .nav-links.open{top:76px} }
