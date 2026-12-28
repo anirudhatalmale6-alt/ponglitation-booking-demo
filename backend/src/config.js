@@ -111,7 +111,7 @@ export const SEED_PROGRAMS = [
     name: 'Seed to Lead',
     kind: 'Tutoring Program',
     tagline: 'From Knowledge to Initiation',
-    ages: 'Ages 12–16',
+    ages: 'Ages 8–14',
     price: 'Free',
     schedule: 'Saturdays, 10:00 AM – 12:00 PM',
     location: 'Madison Branch Library',
