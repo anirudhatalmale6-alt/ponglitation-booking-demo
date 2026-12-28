@@ -3,17 +3,26 @@ import cookieParser from 'cookie-parser';
 import { randomUUID, randomBytes } from 'crypto';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
-import { readdirSync, readFileSync } from 'fs';
+import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { CONFIG, SERVICE_SECTIONS, SEED_COPY } from './config.js';
 import { db, getSetting, setSetting, dataDir } from './db.js';
 import { todayCT, weekdayOf, addDays, isValidDateStr, prettyDate } from './time.js';
-import { sendConfirmation, sendReminder, sendOwnerAlert, emailMode } from './email.js';
+import { sendConfirmation, sendReminder, sendOwnerAlert, sendSignupConfirmation, emailMode } from './email.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
-app.use(express.json());
+// Photo uploads carry an image, so that one route gets a bigger body limit;
+// everything else keeps the small default.
+const UPLOAD_PATH = '/admin/api/upload';
+const smallJson = express.json();
+app.use((req, res, next) => (req.path === UPLOAD_PATH ? next() : smallJson(req, res, next)));
 app.use(cookieParser());
 app.use(express.static(join(__dirname, '..', 'public')));
+// Team photos uploaded from the dashboard live on the persistent disk.
+const uploadsDir = join(dataDir, 'uploads');
+mkdirSync(uploadsDir, { recursive: true });
+app.use('/uploads', express.static(uploadsDir, { maxAge: '7d' }));
+app.get('/team', (_req, res) => res.sendFile(join(__dirname, '..', 'public', 'team.html')));
 
 // ---------------- availability ----------------
 function availability(date) {
@@ -48,6 +57,8 @@ app.get('/api/config', (_req, res) => {
     blockedDates: getSetting('blockedDates') || [],
     topics: getSetting('topics') || [],
     copy: getSetting('copy'),
+    programs: getSetting('programs') || [],
+    team: getSetting('team') || { people: [] },
     tz: CONFIG.tzLabel,
     today: todayCT(),
   });
@@ -59,12 +70,54 @@ app.get('/api/availability', (req, res) => {
 
 const insertBooking = db.prepare(`
   INSERT INTO bookings(ref, service_key, service_name, is_enquiry, date, time, name, email, phone, notes,
-                       organization, purpose, location_mode, participants, status, created_at)
+                       organization, purpose, location_mode, participants, child_name, grade_level,
+                       status, created_at)
   VALUES(@ref,@service_key,@service_name,@is_enquiry,@date,@time,@name,@email,@phone,@notes,
-         @organization,@purpose,@location_mode,@participants,'booked',@created_at)
+         @organization,@purpose,@location_mode,@participants,@child_name,@grade_level,
+         'booked',@created_at)
 `);
 
 const LOCATION_MODES = ['In person', 'Virtual', 'Either works'];
+const newRef = () => 'JL-' + randomBytes(3).toString('hex').toUpperCase();
+const clip = (v, n) => (v == null ? '' : String(v).trim().slice(0, n));
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+// Program sign-up: a parent signs a child up. No date or slot — the program
+// runs on its own fixed schedule — so it is stored as an enquiry-type row.
+app.post('/api/signup', async (req, res) => {
+  try {
+    const { program, parentName, email, phone, childName, grade } = req.body || {};
+    const prog = (getSetting('programs') || []).find((p) => p.key === program);
+    if (!prog) return res.status(400).json({ error: 'Unknown program.' });
+    if (prog.open === false) return res.status(400).json({ error: 'Sign-ups for this program are closed right now.' });
+    if (!clip(parentName, 1)) return res.status(400).json({ error: 'Please add the parent name.' });
+    if (!EMAIL_RE.test(clip(email, 200))) return res.status(400).json({ error: 'A valid email is required.' });
+    if (!clip(phone, 1)) return res.status(400).json({ error: 'Please add a phone number.' });
+    if (!clip(childName, 1)) return res.status(400).json({ error: "Please add your child's name (a nickname is fine)." });
+    if (!clip(grade, 1)) return res.status(400).json({ error: 'Please choose a grade level.' });
+
+    const row = {
+      ref: newRef(), service_key: prog.key, service_name: prog.name, is_enquiry: 1,
+      date: null, time: null,
+      name: clip(parentName, 120), email: clip(email, 200), phone: clip(phone, 40), notes: null,
+      organization: null, purpose: `${prog.name} sign-up`, location_mode: null, participants: 1,
+      child_name: clip(childName, 80), grade_level: clip(grade, 20),
+      created_at: new Date().toISOString(),
+    };
+    insertBooking.run(row);
+
+    let email_status = 'queued';
+    try { email_status = (await sendSignupConfirmation(row, prog)).mode; }
+    catch (e) { email_status = 'failed'; console.error('signup email error', e.message); }
+    try { await sendOwnerAlert(row); }
+    catch (e) { console.error('owner alert failed', e.message); }
+
+    res.json({ ok: true, ref: row.ref, program: prog.name, email_status });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: 'Something went wrong. Please try again.' });
+  }
+});
 
 app.post('/api/book', async (req, res) => {
   try {
@@ -98,13 +151,14 @@ app.post('/api/book', async (req, res) => {
       t = null;
     }
 
-    const ref = 'PL-' + randomBytes(3).toString('hex').toUpperCase();
+    const ref = newRef();
     const row = {
       ref, service_key: service, service_name: svc.name, is_enquiry: isEnquiry,
       date: d, time: t, name: String(name).trim(), email: String(email).trim(),
       phone: phone ? String(phone).trim() : null, notes: notes ? String(notes).trim() : null,
       organization: orgClean, purpose: purposeClean,
       location_mode: locClean, participants: peopleNum,
+      child_name: null, grade_level: null,
       created_at: new Date().toISOString(),
     };
 
@@ -163,6 +217,8 @@ app.get('/admin/api/state', requireAdmin, (_req, res) => {
     blockedDates: getSetting('blockedDates'),
     topics: getSetting('topics') || [],
     copy: getSetting('copy'),
+    programs: getSetting('programs') || [],
+    team: getSetting('team') || { people: [] },
     emailMode, today: todayCT(),
   });
 });
@@ -263,6 +319,69 @@ app.post('/admin/api/copy', requireAdmin, (req, res) => {
   res.json({ ok: true, copy });
 });
 
+// Programs (e.g. Seed to Lead). The key is what sign-ups are filed under, so an
+// existing program keeps its key; a new one gets a key made from its name.
+app.post('/admin/api/programs', requireAdmin, (req, res) => {
+  const list = req.body?.programs;
+  if (!Array.isArray(list)) return res.status(400).json({ error: 'Bad request.' });
+  const used = new Set();
+  const clean = [];
+  for (const p of list) {
+    const name = clip(p?.name, 60);
+    if (!name) continue;
+    let key = clip(p?.key, 40).replace(/[^a-z0-9]/gi, '').toLowerCase()
+      || name.replace(/[^a-z0-9]/gi, '').toLowerCase() || 'program';
+    while (used.has(key)) key += '2';
+    used.add(key);
+    clean.push({
+      key, name,
+      kind: clip(p.kind, 60), ages: clip(p.ages, 40), price: clip(p.price, 40),
+      schedule: clip(p.schedule, 100), location: clip(p.location, 100), address: clip(p.address, 160),
+      intro: clip(p.intro, 600), note: clip(p.note, 80),
+      parts: (Array.isArray(p.parts) ? p.parts : []).map((x) => clip(x, 160)).filter(Boolean).slice(0, 12),
+      open: p.open !== false,
+    });
+  }
+  setSetting('programs', clean);
+  res.json({ ok: true, programs: clean });
+});
+
+// The Team page. A photo must be one uploaded here (or blank for initials).
+app.post('/admin/api/team', requireAdmin, (req, res) => {
+  const t = req.body || {};
+  if (!Array.isArray(t.people)) return res.status(400).json({ error: 'Bad request.' });
+  const okPhoto = (u) => (/^\/uploads\/[a-f0-9]{16}\.(png|jpe?g|webp)$/.test(u || '') ? u : '');
+  const team = {
+    heading: clip(t.heading, 60) || 'Leadership',
+    subheading: clip(t.subheading, 120),
+    people: t.people.map((p) => ({
+      name: clip(p?.name, 60), title: clip(p?.title, 60),
+      bio: clip(p?.bio, 2000), photo: okPhoto(p?.photo),
+    })).filter((p) => p.name).slice(0, 24),
+  };
+  setSetting('team', team);
+  res.json({ ok: true, team });
+});
+
+// Photo upload from the dashboard: a data URL in, a /uploads/ URL out. The
+// bytes are checked, not just the label, and only real images are kept.
+const IMAGE_MAGIC = [
+  ['png', (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47],
+  ['jpg', (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff],
+  ['webp', (b) => b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP'],
+];
+app.post(UPLOAD_PATH, requireAdmin, express.json({ limit: '8mb' }), (req, res) => {
+  const m = /^data:image\/(png|jpeg|jpg|webp);base64,([a-z0-9+/=]+)$/i.exec(req.body?.dataUrl || '');
+  if (!m) return res.status(400).json({ error: 'Please choose a PNG, JPG or WebP image.' });
+  const buf = Buffer.from(m[2], 'base64');
+  if (buf.length > 6 * 1024 * 1024) return res.status(400).json({ error: 'That image is too big (max 6 MB).' });
+  const kind = IMAGE_MAGIC.find(([, test]) => test(buf));
+  if (!kind) return res.status(400).json({ error: 'That file is not a valid image.' });
+  const file = `${randomBytes(8).toString('hex')}.${kind[0]}`;
+  writeFileSync(join(uploadsDir, file), buf);
+  res.json({ ok: true, url: `/uploads/${file}` });
+});
+
 // List generated emails (outbox mode) so the client can preview them.
 app.get('/admin/api/outbox', requireAdmin, (_req, res) => {
   try {
@@ -301,5 +420,5 @@ app.get('/healthz', (_req, res) =>
   res.json({ ok: true, emailMode, dataDir, persistent: Boolean(process.env.DATA_DIR) }));
 
 app.listen(CONFIG.port, () => {
-  console.log(`PongLiTation booking engine on :${CONFIG.port} (email: ${emailMode})`);
+  console.log(`JLead booking engine on :${CONFIG.port} (email: ${emailMode})`);
 });

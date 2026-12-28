@@ -3,17 +3,17 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PongLiTation · Owner Dashboard</title>
+<title>JLead · Owner Dashboard</title>
 <link rel="icon" type="image/png" href="favicon.png" />
 <style>
-:root{--ink:#2c2b28;--brand:#5f7350;--tan:#c39a76;--sage:#a9bd97;--muted:#7a776d;--line:#e8e3d7;--soft:#f5f2ea;--cream:#f6f4f0}
+:root{--ink:#1f2a24;--brand:#1b4030;--tan:#c9973e;--sage:#4f8a63;--muted:#6b7369;--line:#e6e1d4;--soft:#f7f4ec;--cream:#faf8f2}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--cream);line-height:1.5}
 .wrap{max-width:1000px;margin:0 auto;padding:22px}
 header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
 header .wrap{display:flex;align-items:center;justify-content:space-between}
 .logo{display:flex;align-items:center;gap:10px;font-family:Sora,sans-serif;font-weight:800}
-.logo img{height:34px}
+.logo img{height:26px}
 h1{font-family:Sora,sans-serif;font-size:1.05rem}
 h2{font-family:Sora,sans-serif;font-size:1.15rem;margin:26px 0 12px}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
@@ -27,9 +27,12 @@ table{width:100%;border-collapse:collapse;font-size:.88rem}
 th,td{text-align:left;padding:.55rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .pill{display:inline-block;font-size:.7rem;font-weight:700;padding:.15rem .5rem;border-radius:999px}
-.pill.booked{background:rgba(95,115,80,.14);color:var(--brand)}
+.pill.booked{background:rgba(27,64,48,.14);color:var(--brand)}
 .pill.cancelled{background:#f0e6e3;color:#a23b28}
-.pill.enquiry{background:rgba(195,154,118,.2);color:#8a6b3f}
+.pill.enquiry{background:rgba(201,151,62,.2);color:#8a6420}
+.pill.signup{background:rgba(79,138,99,.16);color:#2f5a40}
+textarea{font-family:inherit;border:1.5px solid var(--line);border-radius:9px;padding:.5rem .7rem;font-size:.9rem;width:100%}
+.avatar{width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--brand);color:#fff;display:grid;place-items:center;font-family:Sora,sans-serif;font-weight:800;border:3px solid var(--tan);flex:0 0 auto}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .muted{color:var(--muted);font-size:.85rem}
@@ -47,7 +50,7 @@ a.email{color:var(--brand)}
 <body>
 
 <div id="login" class="card">
-  <div class="logo" style="margin-bottom:14px"><img src="logo-header.png" alt="PongLiTation" style="height:40px"></div>
+  <div class="logo" style="margin-bottom:14px"><img src="logo-header.png" alt="JLead" style="height:30px"></div>
   <h1 style="margin-bottom:4px">Owner Dashboard</h1>
   <p class="muted" style="margin-bottom:14px">Enter your password to manage bookings.</p>
   <div class="row">
@@ -59,7 +62,7 @@ a.email{color:var(--brand)}
 
 <div id="app" class="hidden">
   <header><div class="wrap">
-    <div class="logo"><img src="logo-header.png" alt="PongLiTation"><span>Dashboard</span></div>
+    <div class="logo"><img src="logo-header.png" alt="JLead"><span>Dashboard</span></div>
     <div class="row"><span id="mode" class="mode"></span><button class="btn ghost sm" onclick="logout()">Log out</button></div>
   </div></header>
 
@@ -67,6 +70,8 @@ a.email{color:var(--brand)}
     <div class="tabs">
       <div class="tab on" data-tab="bookings" onclick="tab('bookings')">Bookings</div>
       <div class="tab" data-tab="pricing" onclick="tab('pricing')">Prices & services</div>
+      <div class="tab" data-tab="programs" onclick="tab('programs')">Programs</div>
+      <div class="tab" data-tab="team" onclick="tab('team')">The Team</div>
       <div class="tab" data-tab="text" onclick="tab('text')">Website text</div>
       <div class="tab" data-tab="hours" onclick="tab('hours')">Hours & days off</div>
       <div class="tab" data-tab="emails" onclick="tab('emails')">Emails</div>
@@ -91,6 +96,32 @@ a.email{color:var(--brand)}
         <div id="topics"></div>
         <button class="btn sm" onclick="saveTopics()">Save lists</button>
         <span id="tpSaved" class="muted"></span>
+      </div>
+    </section>
+
+    <section id="tab-programs" class="hidden">
+      <h2>Programs</h2>
+      <p class="muted">Programs like Seed to Lead have their own section on your homepage and their own sign-up form (parent name, email, phone, child&rsquo;s name, grade level). Every sign-up lands in your inbox and under Bookings. Edit anything, hit Save, then reload your site.</p>
+      <div id="programs"></div>
+      <div class="row" style="margin-top:6px">
+        <button class="btn sm" onclick="savePrograms()">Save programs</button>
+        <button class="btn ghost sm" onclick="addProgram()">+ Add a program</button>
+        <span id="pgSaved" class="muted"></span>
+      </div>
+    </section>
+
+    <section id="tab-team" class="hidden">
+      <h2>The Team page</h2>
+      <p class="muted">What shows on <a class="email" href="/team" target="_blank">ponglitation.com/team</a>. Upload a photo for anyone who has one; without a photo, their initials show instead.</p>
+      <div class="card">
+        <label class="muted">Section heading</label><input id="tm_heading" style="width:100%;margin-bottom:10px">
+        <label class="muted">Line under the heading</label><input id="tm_sub" style="width:100%">
+      </div>
+      <div id="people" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))"></div>
+      <div class="row" style="margin-top:6px">
+        <button class="btn sm" onclick="saveTeam()">Save team</button>
+        <button class="btn ghost sm" onclick="addPerson()">+ Add a person</button>
+        <span id="tmSaved" class="muted"></span>
       </div>
     </section>
 
@@ -140,6 +171,7 @@ async function load(){
   S=await r.json();
   document.getElementById('mode').textContent = S.emailMode==='smtp'?'Live email: ON':'Email: preview mode';
   renderBookings(); renderServices(); renderTopics(); renderCopy(); renderSchedule(); renderBlocked(); loadOutbox();
+  renderPrograms(); renderTeam();
 }
 
 function renderBookings(){
@@ -150,8 +182,9 @@ function renderBookings(){
     <tbody>${rows.map(b=>`
       <tr>
         <td><b>${b.ref}</b></td>
-        <td>${b.service_name}${b.is_enquiry?' <span class="pill enquiry">enquiry</span>':''}
-            ${b.purpose?'<br><span class="muted">For: '+esc(b.purpose)+'</span>':''}
+        <td>${esc(b.service_name)}${b.child_name?' <span class="pill signup">sign-up</span>':b.is_enquiry?' <span class="pill enquiry">enquiry</span>':''}
+            ${b.child_name?'<br><span class="muted">Child: '+esc(b.child_name)+(b.grade_level?' · '+esc(b.grade_level):'')+'</span>':''}
+            ${b.purpose&&!b.child_name?'<br><span class="muted">For: '+esc(b.purpose)+'</span>':''}
             ${b.location_mode?'<br><span class="muted">'+esc(b.location_mode)+(b.participants>1?' · '+b.participants+' people':'')+'</span>':''}</td>
         <td>${b.date?b.date:'—'}${b.time?'<br>'+b.time:''}</td>
         <td>${esc(b.name)}${b.organization?'<br><span class="muted">'+esc(b.organization)+'</span>':''}<br><a class="email" href="mailto:${esc(b.email)}">${esc(b.email)}</a>${b.phone?'<br>'+esc(b.phone):''}${b.notes?'<br><span class="muted">'+esc(b.notes)+'</span>':''}</td>
@@ -283,8 +316,102 @@ async function loadOutbox(){
 
 function tab(name){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===name));
-  ['bookings','pricing','text','hours','emails'].forEach(n=>document.getElementById('tab-'+n).classList.toggle('hidden',n!==name));
+  ['bookings','pricing','programs','team','text','hours','emails'].forEach(n=>document.getElementById('tab-'+n).classList.toggle('hidden',n!==name));
 }
+/* ---------- programs ---------- */
+const PG_FIELDS=[['name','Program name'],['kind','Type (e.g. Tutoring Program)'],['ages','Ages'],['price','Price (e.g. Free)'],
+  ['schedule','When'],['location','Place'],['address','Address (links to directions)'],['note','Extra badge (e.g. Snacks included)']];
+function renderPrograms(){
+  const list=S.programs||[];
+  document.getElementById('programs').innerHTML = list.length ? list.map((p,i)=>`
+    <div class="card">
+      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">
+        ${PG_FIELDS.map(([k,l])=>`<div><label class="muted">${l}</label><input id="pg_${k}_${i}" value="${esc(p[k])}" style="width:100%"></div>`).join('')}
+      </div>
+      <label class="muted" style="display:block;margin-top:10px">Short intro</label>
+      <textarea id="pg_intro_${i}" rows="3">${esc(p.intro)}</textarea>
+      <label class="muted" style="display:block;margin-top:10px">What it covers (one per line)</label>
+      <textarea id="pg_parts_${i}" rows="${Math.max(3,(p.parts||[]).length)}">${esc((p.parts||[]).join('\n'))}</textarea>
+      <div class="row" style="margin-top:10px;justify-content:space-between">
+        <label class="row" style="gap:6px"><input type="checkbox" id="pg_open_${i}" ${p.open!==false?'checked':''}> Sign-ups open</label>
+        <button class="btn danger sm" onclick="removeProgram(${i})">Remove program</button>
+      </div>
+      <input type="hidden" id="pg_key_${i}" value="${esc(p.key)}">
+    </div>`).join('') : '<div class="card muted">No programs yet — add one below.</div>';
+}
+function readPrograms(){
+  return (S.programs||[]).map((p,i)=>{
+    const o={key:document.getElementById('pg_key_'+i).value};
+    PG_FIELDS.forEach(([k])=>o[k]=document.getElementById(`pg_${k}_${i}`).value);
+    o.intro=document.getElementById('pg_intro_'+i).value;
+    o.parts=document.getElementById('pg_parts_'+i).value.split('\n').map(x=>x.trim()).filter(Boolean);
+    o.open=document.getElementById('pg_open_'+i).checked;
+    return o;
+  });
+}
+function addProgram(){ S.programs=readPrograms(); S.programs.push({key:'',name:'New program',parts:[],open:true}); renderPrograms(); }
+function removeProgram(i){ if(!confirm('Remove this program from your site? Past sign-ups stay under Bookings.'))return;
+  S.programs=readPrograms(); S.programs.splice(i,1); renderPrograms(); }
+async function savePrograms(){
+  const r=await api('/admin/api/programs',{method:'POST',body:JSON.stringify({programs:readPrograms()})});
+  document.getElementById('pgSaved').textContent = r.ok?' ✓ saved — live on your site now':' error';
+  if(r.ok){ S.programs=(await r.json()).programs; renderPrograms(); setTimeout(()=>document.getElementById('pgSaved').textContent='',2500); }
+}
+
+/* ---------- the team ---------- */
+function initials(n){ return (n||'').replace(/[^A-Za-z ]/g,' ').trim().split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase()||'•'; }
+function renderTeam(){
+  const t=S.team||{people:[]};
+  document.getElementById('tm_heading').value=t.heading||'';
+  document.getElementById('tm_sub').value=t.subheading||'';
+  document.getElementById('people').innerHTML=(t.people||[]).map((p,i)=>`
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        ${p.photo?`<img class="avatar" src="${esc(p.photo)}" alt="">`:`<div class="avatar">${esc(initials(p.name))}</div>`}
+        <div>
+          <label class="btn ghost sm" style="display:inline-block">${p.photo?'Change photo':'Upload photo'}
+            <input type="file" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="uploadPhoto(${i},this)"></label>
+          ${p.photo?`<button class="btn ghost sm" onclick="clearPhoto(${i})">Remove photo</button>`:''}
+          <div id="up_${i}" class="muted"></div>
+        </div>
+      </div>
+      <label class="muted">Name</label><input id="pp_name_${i}" value="${esc(p.name)}" style="width:100%;font-family:Sora;font-weight:700">
+      <label class="muted" style="display:block;margin-top:8px">Title</label><input id="pp_title_${i}" value="${esc(p.title)}" style="width:100%">
+      <label class="muted" style="display:block;margin-top:8px">Bio — why they do this work (leave blank for &ldquo;Bio coming soon&rdquo;)</label>
+      <textarea id="pp_bio_${i}" rows="7">${esc(p.bio)}</textarea>
+      <input type="hidden" id="pp_photo_${i}" value="${esc(p.photo)}">
+      <button class="btn danger sm" style="margin-top:10px" onclick="removePerson(${i})">Remove person</button>
+    </div>`).join('');
+}
+function readTeam(){
+  return { heading:document.getElementById('tm_heading').value, subheading:document.getElementById('tm_sub').value,
+    people:(S.team.people||[]).map((p,i)=>({ name:document.getElementById('pp_name_'+i).value,
+      title:document.getElementById('pp_title_'+i).value, bio:document.getElementById('pp_bio_'+i).value,
+      photo:document.getElementById('pp_photo_'+i).value })) };
+}
+function addPerson(){ S.team=readTeam(); S.team.people.push({name:'New person',title:'',bio:'',photo:''}); renderTeam(); }
+function removePerson(i){ if(!confirm('Remove this person from The Team page?'))return; S.team=readTeam(); S.team.people.splice(i,1); renderTeam(); }
+function clearPhoto(i){ S.team=readTeam(); S.team.people[i].photo=''; renderTeam(); document.getElementById('tmSaved').textContent=' Photo removed — hit Save team to publish.'; }
+async function uploadPhoto(i,input){
+  const f=input.files&&input.files[0]; if(!f) return;
+  const note=document.getElementById('up_'+i);
+  if(f.size>6*1024*1024){ note.textContent='That photo is over 6 MB — try a smaller one.'; return; }
+  note.textContent='Uploading…';
+  const dataUrl=await new Promise((ok,bad)=>{ const fr=new FileReader(); fr.onload=()=>ok(fr.result); fr.onerror=bad; fr.readAsDataURL(f); });
+  const r=await api('/admin/api/upload',{method:'POST',body:JSON.stringify({dataUrl})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){ note.textContent=d.error||'Upload failed.'; return; }
+  S.team=readTeam(); S.team.people[i].photo=d.url;
+  // Save straight away so the photo is not lost if they forget to press Save.
+  const s=await api('/admin/api/team',{method:'POST',body:JSON.stringify(S.team)});
+  if(s.ok){ S.team=(await s.json()).team; renderTeam(); document.getElementById('tmSaved').textContent=' ✓ photo saved — live on your site now'; }
+}
+async function saveTeam(){
+  const r=await api('/admin/api/team',{method:'POST',body:JSON.stringify(readTeam())});
+  document.getElementById('tmSaved').textContent = r.ok?' ✓ saved — live on your site now':' error';
+  if(r.ok){ S.team=(await r.json()).team; renderTeam(); setTimeout(()=>document.getElementById('tmSaved').textContent='',2500); }
+}
+
 function esc(s){ return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
 // auto-enter if already authenticated
