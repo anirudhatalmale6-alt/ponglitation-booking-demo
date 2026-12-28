@@ -113,7 +113,7 @@ export const SEED_PROGRAMS = [
     tagline: 'From Knowledge to Initiation',
     ages: 'Ages 8–14',
     price: 'Free',
-    schedule: 'Saturdays, 10:00 AM – 12:00 PM',
+    schedule: 'Saturdays, 3:15 PM – 4:30 PM',
     location: 'Madison Branch Library',
     address: '610 Gallatin Pike South, Madison, TN 37115',
     intro: 'Our first program. Every Saturday, young people get help with schoolwork, grow their character, explore new skills and set a goal for the week ahead — with snacks included.',
