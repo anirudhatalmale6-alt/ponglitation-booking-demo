@@ -38,14 +38,16 @@ async function deliver(to, subject, html) {
   return { mode: 'outbox', file };
 }
 
+// Brand colours from the JLead logo: deep green wordmark, gold dots.
+const GREEN = '#1b4030', GOLD = '#c9973e', CREAM = '#f7f4ec';
 const shell = (body) => `
-<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;color:#2c2b28">
-  <div style="padding:22px 26px;border-bottom:3px solid #5f7350">
-    <span style="font-family:Sora,Arial,sans-serif;font-weight:800;font-size:20px;color:#2c2b28">ponglitation</span>
+<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;color:#1f2a24">
+  <div style="padding:22px 26px;border-bottom:3px solid ${GREEN}">
+    <span style="font-family:Sora,Arial,sans-serif;font-weight:800;font-size:22px;color:${GREEN}">J&amp;L<span style="color:${GOLD}">.</span>e<span style="color:${GOLD}">.</span>a<span style="color:${GOLD}">.</span>d</span>
   </div>
   <div style="padding:26px">${body}</div>
-  <div style="padding:18px 26px;border-top:1px solid #e8e3d7;color:#7a776d;font-size:12px">
-    Rooted · Rising · Unstoppable &nbsp;·&nbsp; You are never growing alone.
+  <div style="padding:18px 26px;border-top:1px solid #e6e1d4;color:#6b7369;font-size:12px">
+    ${esc(CONFIG.brandLine)} &nbsp;·&nbsp; From seed to leader.
   </div>
 </div>`;
 
@@ -57,10 +59,12 @@ function detailRows(b) {
   const rows = [
     ['Booking ref', b.ref],
     ['What', b.service_name],
-    ['Booking Leo for', b.purpose],
+    ['Booking Leo for', b.child_name ? null : b.purpose],
+    ['Child', b.child_name],
+    ['Grade level', b.grade_level],
     ['Organization', b.organization],
     b.date ? ['When', `${prettyDate(b.date)}${b.time ? ` at ${b.time} ${CONFIG.tzLabel}` : ''}`] : null,
-    ['Location', b.location_mode],
+    ['Location', b.child_name ? null : b.location_mode],
     b.participants > 1 ? ['Participants', b.participants] : null,
   ].filter((r) => r && r[1]);
   return rows.map(([k, v]) => `<div><b>${k}:</b> ${esc(v)}</div>`).join('');
@@ -78,15 +82,15 @@ export function confirmationEmail(b) {
         ? `Thanks for your interest in the <b>${b.service_name}</b>. We received your request ${when} and will be in touch very soon to get you started.`
         : `Your <b>${b.service_name}</b> is confirmed ${when}.`}
     </p>
-    <div style="background:#f5f2ea;border-radius:12px;padding:16px 18px;margin:18px 0;font-size:14px">
+    <div style="background:${CREAM};border-radius:12px;padding:16px 18px;margin:18px 0;font-size:14px">
       ${detailRows(b)}
     </div>
     ${b.is_enquiry ? '' :
       `<p style="font-size:14px;color:#7a776d">⏰ You'll get an automatic reminder before your session. Just reply to this email if you need to reschedule.</p>`}
-    <p style="font-size:15px;margin-top:18px">Keep growing,<br>— PongLiTation</p>`;
+    <p style="font-size:15px;margin-top:18px">Keep growing,<br>— JLead</p>`;
   return {
-    subject: b.is_enquiry ? 'We received your request — PongLiTation'
-                          : `Your PongLiTation booking is confirmed (${b.ref})`,
+    subject: b.is_enquiry ? 'We received your request — JLead'
+                          : `Your JLead booking is confirmed (${b.ref})`,
     html: shell(body),
   };
 }
@@ -99,25 +103,25 @@ export function reminderEmail(b) {
       Your <b>${b.service_name}</b> is coming up on <b>${prettyDate(b.date)}</b> at
       <b>${b.time} ${CONFIG.tzLabel}</b>. Show up as you are — that's enough.
     </p>
-    <div style="background:#f5f2ea;border-radius:12px;padding:16px 18px;margin:18px 0;font-size:14px">
+    <div style="background:${CREAM};border-radius:12px;padding:16px 18px;margin:18px 0;font-size:14px">
       <div><b>Booking ref:</b> ${b.ref}</div>
     </div>
     <p style="font-size:14px;color:#7a776d">Need to move it? Just reply to this email.</p>
-    <p style="font-size:15px;margin-top:18px">See you soon,<br>— PongLiTation</p>`;
+    <p style="font-size:15px;margin-top:18px">See you soon,<br>— JLead</p>`;
   return { subject: `Reminder: your ${b.service_name} is coming up`, html: shell(body) };
 }
 
 // Sent to Leo so an enquiry never sits unseen in the dashboard.
 export function ownerAlertEmail(b) {
-  const kind = b.is_enquiry ? 'New enquiry' : 'New booking';
+  const kind = b.child_name ? 'New sign-up' : b.is_enquiry ? 'New enquiry' : 'New booking';
   const body = `
     <p style="font-family:Sora,Arial,sans-serif;font-weight:700;font-size:18px;margin:0 0 12px">
       ${kind}: ${esc(b.service_name)}</p>
-    <div style="background:#f5f2ea;border-radius:12px;padding:16px 18px;margin:4px 0 18px;font-size:14px">
+    <div style="background:${CREAM};border-radius:12px;padding:16px 18px;margin:4px 0 18px;font-size:14px">
       ${detailRows(b)}
     </div>
     <div style="font-size:14px;line-height:1.7">
-      <div><b>Name:</b> ${esc(b.name)}</div>
+      <div><b>${b.child_name ? 'Parent' : 'Name'}:</b> ${esc(b.name)}</div>
       <div><b>Email:</b> <a href="mailto:${esc(b.email)}">${esc(b.email)}</a></div>
       ${b.phone ? `<div><b>Phone:</b> ${esc(b.phone)}</div>` : ''}
       ${b.notes ? `<div style="margin-top:8px"><b>Message:</b><br>${esc(b.notes)}</div>` : ''}
@@ -129,6 +133,32 @@ export function ownerAlertEmail(b) {
     subject: `${kind} — ${b.service_name} (${b.ref})`,
     html: shell(body),
   };
+}
+
+// A parent signing a child up for a program (e.g. Seed to Lead).
+export function signupEmail(b, prog) {
+  const where = prog ? `${esc(prog.location)}${prog.address ? `, ${esc(prog.address)}` : ''}` : '';
+  const body = `
+    <p style="font-family:Sora,Arial,sans-serif;font-weight:700;font-size:18px;margin:0 0 12px">
+      Hi ${esc(firstName(b.name))},</p>
+    <p style="font-size:15px;line-height:1.6">
+      Thank you for signing <b>${esc(b.child_name)}</b> up for <b>${esc(b.service_name)}</b>! We're excited to have them.
+    </p>
+    <div style="background:${CREAM};border-radius:12px;padding:16px 18px;margin:18px 0;font-size:14px;line-height:1.7">
+      <div><b>Sign-up ref:</b> ${esc(b.ref)}</div>
+      <div><b>Child:</b> ${esc(b.child_name)}${b.grade_level ? ` (${esc(b.grade_level)})` : ''}</div>
+      ${prog && prog.schedule ? `<div><b>When:</b> ${esc(prog.schedule)}</div>` : ''}
+      ${where ? `<div><b>Where:</b> ${where}</div>` : ''}
+      ${prog && prog.price ? `<div><b>Cost:</b> ${esc(prog.price)}${prog.note ? ` · ${esc(prog.note)}` : ''}</div>` : ''}
+    </div>
+    <p style="font-size:14px;color:#6b7369">We'll be in touch with anything you need to know before the first session. Questions? Just reply to this email.</p>
+    <p style="font-size:15px;margin-top:18px">From seed to leader,<br>— JLead</p>`;
+  return { subject: `You're signed up for ${b.service_name} — JLead`, html: shell(body) };
+}
+
+export async function sendSignupConfirmation(b, prog) {
+  const { subject, html } = signupEmail(b, prog);
+  return deliver(b.email, subject, html);
 }
 
 export async function sendOwnerAlert(b) {

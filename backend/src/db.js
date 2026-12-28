@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { mkdirSync } from 'fs';
-import { SEED_SERVICES, SEED_SCHEDULE, SEED_TOPICS, SEED_COPY } from './config.js';
+import { SEED_SERVICES, SEED_SCHEDULE, SEED_TOPICS, SEED_COPY, SEED_PROGRAMS, SEED_TEAM } from './config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 // DATA_DIR lets the database live on a persistent disk in production
@@ -45,6 +45,9 @@ for (const [col, type] of [
   ['purpose', 'TEXT'],
   ['location_mode', 'TEXT'],
   ['participants', 'INTEGER'],
+  // Program sign-ups (a parent signs a child up).
+  ['child_name', 'TEXT'],
+  ['grade_level', 'TEXT'],
 ]) {
   if (!bookingCols.includes(col)) db.exec(`ALTER TABLE bookings ADD COLUMN ${col} ${type}`);
 }
@@ -78,6 +81,10 @@ if (getSetting('schedule') === null) setSetting('schedule', SEED_SCHEDULE);
 if (getSetting('blockedDates') === null) setSetting('blockedDates', []);
 if (getSetting('topics') === null) setSetting('topics', SEED_TOPICS);
 if (getSetting('copy') === null) setSetting('copy', SEED_COPY);
+// Added with the JLead rebrand. These two fire on the live database too, the
+// first time it boots on this version, because the keys did not exist before.
+if (getSetting('programs') === null) setSetting('programs', SEED_PROGRAMS);
+if (getSetting('team') === null) setSetting('team', SEED_TEAM);
 
 // The homepage is painted from these settings, so anything the page needs must
 // exist even in a database seeded before that key was introduced. The live

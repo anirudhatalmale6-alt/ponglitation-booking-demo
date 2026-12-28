@@ -1,8 +1,9 @@
-/* ===== PongLiTation booking — live, API-driven ===== */
+/* ===== JLead booking & sign-ups — live, API-driven ===== */
 document.getElementById('yr').textContent = new Date().getFullYear();
 
 let CFG = null;
 const blankState = () => ({
+  mode:'booking', program:null, parentName:'', childName:'', grade:'',
   step:1, service:null, date:null, dateLabel:null, time:null, slots:[], loadingSlots:false,
   name:'', email:'', phone:'', notes:'', calMonth:null, result:null, error:null,
   organization:'', purpose:'', purposeOther:false, locationMode:'In person', participants:1,
@@ -17,10 +18,10 @@ async function loadConfig(){
 // no-JS visitors see a complete page. Once the config arrives we repaint it from
 // the dashboard, which is the single source of truth for every word and price.
 const ACCENTS = [
-  'background:rgba(195,154,118,.16);color:var(--brand)',
-  'background:rgba(95,115,80,.13);color:var(--brand)',
-  'background:rgba(169,189,151,.24);color:#5f7350',
-  'background:rgba(122,139,105,.16);color:#5f7350',
+  'background:rgba(201,151,62,.16);color:#8a6420',
+  'background:rgba(27,64,48,.10);color:var(--brand)',
+  'background:rgba(79,138,99,.16);color:#2f5a40',
+  'background:rgba(27,64,48,.07);color:var(--brand)',
 ];
 function inSection(name){
   return Object.entries(services()).filter(([, v]) => (v.section || 'cards') === name);
@@ -56,6 +57,11 @@ function paintCopy(){
 function paintPanels(){
   const box = document.getElementById('topics-grid');
   const panels = inSection('speaking');
+  // Nothing filed under "speaking" = no section at all, rather than a section
+  // with nothing in it (or stale placeholder panels).
+  const sec = document.getElementById('speaking'), nav = document.getElementById('navSpeaking');
+  if(sec) sec.classList.toggle('hidden', !panels.length);
+  if(nav) nav.classList.toggle('hidden', !panels.length);
   if(!box || !panels.length) return;
   const groups = topics();
   box.innerHTML = panels.map(([k, v], i) => {
@@ -89,7 +95,80 @@ function paintCards(){
     </div>`).join('');
 }
 
-function paintSite(){ paintCopy(); paintPanels(); paintCards(); }
+/* ---------- programs (Seed to Lead) ---------- */
+function programs(){ return (CFG && CFG.programs) || []; }
+function mapUrl(addr){ return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addr); }
+function progBadges(p){
+  return `<div class="badges">${p.price?`<span class="badge gold">${esc(p.price)}</span>`:''}${p.ages?`<span class="badge">${esc(p.ages)}</span>`:''}${p.note?`<span class="badge">${esc(p.note)}</span>`:''}</div>`;
+}
+function progFacts(p){
+  return `<ul class="facts">
+    ${p.schedule?`<li><i>🗓</i><span>${esc(p.schedule)}</span></li>`:''}
+    ${p.location||p.address?`<li><i>📍</i><span>${esc(p.location)}${p.address?`<br><a href="${mapUrl(p.address)}" target="_blank" rel="noopener">${esc(p.address)}</a>`:''}</span></li>`:''}
+  </ul>`;
+}
+function signupBtn(p, cls, label, style=''){
+  return p.open===false
+    ? `<button class="btn ${cls}" disabled style="${style}opacity:.55;cursor:not-allowed;justify-content:center">Sign-ups closed for now</button>`
+    : `<button class="btn ${cls}" style="${style}justify-content:center" onclick="openSignup('${esc(p.key)}')">${label}</button>`;
+}
+function paintPrograms(){
+  const list = programs();
+  const box = document.getElementById('programs');
+  const hero = document.getElementById('heroProgram');
+  const sec = document.getElementById('seed');
+  if(sec) sec.classList.toggle('hidden', !list.length);
+  if(box) box.innerHTML = list.map(p => `
+    <div class="program">
+      <div class="pinfo">
+        <span class="eyebrow">${esc(p.kind||'Program')}</span>
+        <h3>${esc(p.name)}</h3>
+        ${p.tagline?`<p class="tagline">${esc(p.tagline)}</p>`:''}
+        ${progBadges(p)}
+        ${p.intro?`<p class="intro">${esc(p.intro)}</p>`:''}
+        ${progFacts(p)}
+      </div>
+      <div class="pparts">
+        <h4>${(p.schedule||'').toLowerCase().startsWith('saturday')?'Each Saturday covers':'What it covers'}</h4>
+        <ol>${(p.parts||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+        ${signupBtn(p,'btn-gold','Sign up your child →')}
+      </div>
+    </div>`).join('');
+  if(hero){
+    const p = list[0];
+    if(!p){ hero.innerHTML = ''; return; }
+    hero.innerHTML = `
+      <div class="prog-feature">
+        <span class="pf-kind">Our first program${p.kind?` · ${esc(p.kind)}`:''}</span>
+        <h3>${esc(p.name)}</h3>
+        ${p.tagline?`<p class="tagline">${esc(p.tagline)}</p>`:''}
+        ${progBadges(p)}
+        ${progFacts(p)}
+        ${signupBtn(p,'btn-dark','Sign up your child','width:100%;')}
+      </div>`;
+  }
+}
+
+/* ---------- team teaser (full page is /team) ---------- */
+function initials(n){ return (n||'').replace(/[^A-Za-z ]/g,' ').trim().split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase() || '•'; }
+function avatarHTML(p){
+  return p.photo ? `<img class="avatar" src="${esc(p.photo)}" alt="${esc(p.name)}">`
+                 : `<div class="avatar" aria-hidden="true">${esc(initials(p.name))}</div>`;
+}
+function paintTeamTeaser(){
+  const box = document.getElementById('teamTeaser');
+  const people = (CFG && CFG.team && CFG.team.people) || [];
+  const sec = document.getElementById('team-teaser');
+  if(sec) sec.classList.toggle('hidden', !people.length);
+  if(!box) return;
+  box.innerHTML = people.map(p => `
+    <a class="person" href="/team">
+      <div class="ph">${avatarHTML(p)}<div><h3>${esc(p.name)}</h3><div class="role">${esc(p.title)}</div></div></div>
+      ${p.bio?`<div class="why">Why I do this work</div><p class="bio short">${esc(p.bio)}</p>`:''}
+    </a>`).join('');
+}
+
+function paintSite(){ paintCopy(); paintPanels(); paintCards(); paintPrograms(); paintTeamTeaser(); }
 const cfgReady = loadConfig().then(paintSite);
 
 function services(){ return (CFG && CFG.services) || {}; }
@@ -109,6 +188,17 @@ function defaultPurpose(k){
   return guess && allTopics().includes(guess) ? guess : '';
 }
 
+// "Sat 8:00 PM" / "Mon, Wed 4:00 PM – 6:00 PM" — written from the dashboard's
+// weekly hours so it can never disagree with the calendar below it.
+function hoursLine(){
+  const names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], groups=[];
+  for(const d of [1,2,3,4,5,6,0]){
+    const t=scheduleFor(d); if(!t.length) continue;
+    const span = t.length<=4 ? t.join(", ") : `${t[0]} – ${t[t.length-1]} starts`;
+    const g=groups.find(x=>x.span===span); g ? g.days.push(names[d]) : groups.push({span, days:[names[d]]});
+  }
+  return groups.length ? groups.map(g=>`${g.days.join(', ')} ${g.span}`).join(' · ') : 'No open times right now';
+}
 function startMonth(){ const [y,m]=todayCT().split('-').map(Number); return {y, m:m-1}; }
 
 async function openBooking(svc){
@@ -123,6 +213,84 @@ async function openBooking(svc){
   document.body.style.overflow='hidden';
   render();
 }
+// Program sign-up: one form, no calendar. Defaults to the first open program.
+async function openSignup(key){
+  await cfgReady;
+  const list = programs().filter(p => p.open !== false);
+  const prog = list.find(p => p.key === key) || list[0];
+  if(!prog){ openBooking(); return; }
+  state = blankState();
+  state.mode = 'signup'; state.program = prog.key; state.step = 3;
+  document.getElementById('overlay').classList.add('open');
+  document.body.style.overflow='hidden';
+  render();
+}
+function currentProgram(){ return programs().find(p => p.key === state.program); }
+// Fallback only — each program sets its own grade list in the dashboard.
+const GRADES = ['3rd grade','4th grade','5th grade','6th grade','7th grade','8th grade'];
+
+function renderSignup(area, foot){
+  const p = currentProgram() || {};
+  document.getElementById('progress').style.display = 'none';
+  if(state.step === 4){
+    const r = state.result || {};
+    document.getElementById('mTitle').textContent = "You're signed up";
+    area.innerHTML = `
+      <div class="confirm">
+        <div class="check">✓</div>
+        <h3>${esc(state.childName)} is signed up!</h3>
+        <p>Thank you, ${esc(first(state.parentName))}. We can&rsquo;t wait to see them${p.schedule?` &mdash; ${esc(p.schedule)}`:''}.</p>
+        <div class="email-preview">
+          <div class="eh">📩 A confirmation is on its way to ${esc(state.email)} &nbsp;·&nbsp; ref ${esc(r.ref||'')}</div>
+          <div class="eb">
+            <b>${esc(p.name||'')}</b><br>
+            ${p.location?`${esc(p.location)}${p.address?`, ${esc(p.address)}`:''}<br>`:''}
+            ${p.price?`${esc(p.price)}${p.note?` · ${esc(p.note)}`:''}`:''}
+            <br><br>— JLead
+          </div>
+        </div>
+      </div>`;
+    foot.innerHTML = `<button class="btn btn-primary" style="flex:1;justify-content:center" onclick="closeBooking()">Done</button>`;
+    return;
+  }
+  document.getElementById('mTitle').textContent = `Sign up · ${p.name||'Program'}`;
+  area.innerHTML = `
+    <div class="summary">
+      <div><span>Program</span><b>${esc(p.name||'')}</b></div>
+      ${p.schedule?`<div><span>When</span><b>${esc(p.schedule)}</b></div>`:''}
+      ${p.location?`<div><span>Where</span><b>${esc(p.location)}</b></div>`:''}
+      ${p.price||p.ages?`<div><span>${esc(p.ages||'')}</span><b>${esc(p.price||'')}</b></div>`:''}
+    </div>
+    ${state.error?`<div class="notice" style="background:#fbe9e7;border-color:#f3c0b8;color:#a23b28;margin-bottom:12px">${esc(state.error)}</div>`:''}
+    <div class="field"><label>Parent name</label><input value="${esc(state.parentName)}" placeholder="Your full name" oninput="state.parentName=this.value"></div>
+    <div class="field"><label>Email</label><input type="email" value="${esc(state.email)}" placeholder="you@email.com" oninput="state.email=this.value"></div>
+    <div class="field"><label>Phone</label><input type="tel" value="${esc(state.phone)}" placeholder="(615) 000-0000" oninput="state.phone=this.value"></div>
+    <div class="field"><label>Child&rsquo;s name <span style="font-weight:400;color:var(--muted)">(or nickname if you prefer)</span></label><input value="${esc(state.childName)}" placeholder="First name or nickname" oninput="state.childName=this.value"></div>
+    <div class="field"><label>Grade level</label>
+      <select onchange="state.grade=this.value">
+        <option value="" ${!state.grade?'selected':''}>Choose a grade…</option>
+        ${((p.grades&&p.grades.length)?p.grades:GRADES).map(g=>`<option ${state.grade===g?'selected':''}>${esc(g)}</option>`).join('')}
+      </select></div>`;
+  foot.innerHTML = `<button class="btn btn-ghost" onclick="closeBooking()">Cancel</button>
+    <button class="btn btn-primary" id="confirmBtn" onclick="submitSignup()">Sign up</button>`;
+}
+
+async function submitSignup(){
+  state.error = null;
+  if(!state.parentName.trim() || !state.email.trim() || !state.phone.trim() || !state.childName.trim() || !state.grade){
+    state.error = 'Please fill in every field so we can reach you.'; render(); return;
+  }
+  const btn=document.getElementById('confirmBtn'); if(btn){ btn.textContent='Signing up…'; btn.disabled=true; }
+  try{
+    const r = await fetch('/api/signup',{ method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ program:state.program, parentName:state.parentName, email:state.email,
+        phone:state.phone, childName:state.childName, grade:state.grade }) });
+    const data = await r.json();
+    if(!r.ok){ state.error = data.error || 'Something went wrong.'; render(); return; }
+    state.result = data; state.step = 4; render();
+  }catch(e){ state.error='Network error — please try again.'; render(); }
+}
+
 function closeBooking(){
   document.getElementById('overlay').classList.remove('open');
   document.body.style.overflow='';
@@ -130,6 +298,8 @@ function closeBooking(){
 document.getElementById('overlay').addEventListener('click',e=>{ if(e.target.id==='overlay') closeBooking(); });
 
 function render(){
+  if(state.mode === 'signup'){ renderSignup(document.getElementById('stepArea'), document.getElementById('mFoot')); return; }
+  document.getElementById('progress').style.display = '';
   const s=state.step;
   for(let i=1;i<=4;i++){ const el=document.getElementById('p'+i); if(el) el.className = i<=s?'on':''; }
   const area=document.getElementById('stepArea');
@@ -162,7 +332,7 @@ function render(){
     } else {
       area.innerHTML = `
         <div class="step-title">Pick a date & time</div>
-        <div class="step-sub">Mon &amp; Wed 4–7pm · Tue/Thu/Fri 2–5pm · Sat &amp; Sun 8am–12pm &nbsp;·&nbsp; all times ${tz()}.</div>
+        <div class="step-sub">${hoursLine()} &nbsp;·&nbsp; all times ${tz()}.</div>
         ${calendarHTML()}
         <div id="slotWrap" style="margin-top:14px">${slotArea()}</div>`;
     }
@@ -205,7 +375,7 @@ function render(){
               ? `Thanks for your interest in the <b>${esc(services()[state.service]?.name||'')}</b>. We&rsquo;ll be in touch shortly to get you started.`
               : `Your <b>${esc(services()[state.service]?.name||'')}</b> is confirmed for <b>${r.prettyDate}</b> at <b>${r.time} ${r.tz}</b>.`}
             ${r.isEnquiry?'':'<br><br>⏰ You&rsquo;ll get an automatic reminder before your session. Reply to reschedule anytime.'}
-            <br><br>— PongLiTation
+            <br><br>— JLead
           </div>
         </div>
       </div>`;
