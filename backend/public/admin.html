@@ -332,6 +332,8 @@ function renderPrograms(){
       <textarea id="pg_intro_${i}" rows="3">${esc(p.intro)}</textarea>
       <label class="muted" style="display:block;margin-top:10px">What it covers (one per line)</label>
       <textarea id="pg_parts_${i}" rows="${Math.max(3,(p.parts||[]).length)}">${esc((p.parts||[]).join('\n'))}</textarea>
+      <label class="muted" style="display:block;margin-top:10px">Grade levels on the sign-up form (comma-separated)</label>
+      <input id="pg_grades_${i}" value="${esc((p.grades||[]).join(', '))}" style="width:100%" placeholder="3rd grade, 4th grade, 5th grade">
       <div class="row" style="margin-top:10px;justify-content:space-between">
         <label class="row" style="gap:6px"><input type="checkbox" id="pg_open_${i}" ${p.open!==false?'checked':''}> Sign-ups open</label>
         <button class="btn danger sm" onclick="removeProgram(${i})">Remove program</button>
@@ -345,6 +347,7 @@ function readPrograms(){
     PG_FIELDS.forEach(([k])=>o[k]=document.getElementById(`pg_${k}_${i}`).value);
     o.intro=document.getElementById('pg_intro_'+i).value;
     o.parts=document.getElementById('pg_parts_'+i).value.split('\n').map(x=>x.trim()).filter(Boolean);
+    o.grades=document.getElementById('pg_grades_'+i).value.split(',').map(x=>x.trim()).filter(Boolean);
     o.open=document.getElementById('pg_open_'+i).checked;
     return o;
   });

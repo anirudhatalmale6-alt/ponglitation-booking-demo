@@ -226,7 +226,8 @@ async function openSignup(key){
   render();
 }
 function currentProgram(){ return programs().find(p => p.key === state.program); }
-const GRADES = ['5th grade','6th grade','7th grade','8th grade','9th grade','10th grade','11th grade','12th grade'];
+// Fallback only — each program sets its own grade list in the dashboard.
+const GRADES = ['3rd grade','4th grade','5th grade','6th grade','7th grade','8th grade'];
 
 function renderSignup(area, foot){
   const p = currentProgram() || {};
@@ -268,7 +269,7 @@ function renderSignup(area, foot){
     <div class="field"><label>Grade level</label>
       <select onchange="state.grade=this.value">
         <option value="" ${!state.grade?'selected':''}>Choose a grade…</option>
-        ${GRADES.map(g=>`<option ${state.grade===g?'selected':''}>${g}</option>`).join('')}
+        ${((p.grades&&p.grades.length)?p.grades:GRADES).map(g=>`<option ${state.grade===g?'selected':''}>${esc(g)}</option>`).join('')}
       </select></div>`;
   foot.innerHTML = `<button class="btn btn-ghost" onclick="closeBooking()">Cancel</button>
     <button class="btn btn-primary" id="confirmBtn" onclick="submitSignup()">Sign up</button>`;

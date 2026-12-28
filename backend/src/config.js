@@ -124,6 +124,8 @@ export const SEED_PROGRAMS = [
       "Weekly Goal — setting and talking through the week's goal together",
     ],
     note: 'Snacks included',
+    // Choices for "Grade level" on the sign-up form.
+    grades: ['3rd grade', '4th grade', '5th grade', '6th grade', '7th grade', '8th grade'],
     open: true,
   },
 ];
