@@ -335,7 +335,7 @@ app.post('/admin/api/programs', requireAdmin, (req, res) => {
     used.add(key);
     clean.push({
       key, name,
-      kind: clip(p.kind, 60), ages: clip(p.ages, 40), price: clip(p.price, 40),
+      kind: clip(p.kind, 60), tagline: clip(p.tagline, 80), ages: clip(p.ages, 40), price: clip(p.price, 40),
       schedule: clip(p.schedule, 100), location: clip(p.location, 100), address: clip(p.address, 160),
       intro: clip(p.intro, 600), note: clip(p.note, 80),
       parts: (Array.isArray(p.parts) ? p.parts : []).map((x) => clip(x, 160)).filter(Boolean).slice(0, 12),

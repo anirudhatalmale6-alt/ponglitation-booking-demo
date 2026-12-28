@@ -319,7 +319,7 @@ function tab(name){
   ['bookings','pricing','programs','team','text','hours','emails'].forEach(n=>document.getElementById('tab-'+n).classList.toggle('hidden',n!==name));
 }
 /* ---------- programs ---------- */
-const PG_FIELDS=[['name','Program name'],['kind','Type (e.g. Tutoring Program)'],['ages','Ages'],['price','Price (e.g. Free)'],
+const PG_FIELDS=[['name','Program name'],['kind','Type (e.g. Tutoring Program)'],['tagline','Tagline (optional)'],['ages','Ages'],['price','Price (e.g. Free)'],
   ['schedule','When'],['location','Place'],['address','Address (links to directions)'],['note','Extra badge (e.g. Snacks included)']];
 function renderPrograms(){
   const list=S.programs||[];

@@ -110,6 +110,7 @@ export const SEED_PROGRAMS = [
     key: 'seedtolead',
     name: 'Seed to Lead',
     kind: 'Tutoring Program',
+    tagline: 'From Knowledge to Initiation',
     ages: 'Ages 12–16',
     price: 'Free',
     schedule: 'Saturdays, 10:00 AM – 12:00 PM',
