@@ -123,6 +123,7 @@ function paintPrograms(){
       <div class="pinfo">
         <span class="eyebrow">${esc(p.kind||'Program')}</span>
         <h3>${esc(p.name)}</h3>
+        ${p.tagline?`<p class="tagline">${esc(p.tagline)}</p>`:''}
         ${progBadges(p)}
         ${p.intro?`<p class="intro">${esc(p.intro)}</p>`:''}
         ${progFacts(p)}
@@ -140,6 +141,7 @@ function paintPrograms(){
       <div class="prog-feature">
         <span class="pf-kind">Our first program${p.kind?` · ${esc(p.kind)}`:''}</span>
         <h3>${esc(p.name)}</h3>
+        ${p.tagline?`<p class="tagline">${esc(p.tagline)}</p>`:''}
         ${progBadges(p)}
         ${progFacts(p)}
         ${signupBtn(p,'btn-dark','Sign up your child','width:100%;')}

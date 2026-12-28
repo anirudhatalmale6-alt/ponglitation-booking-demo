@@ -296,3 +296,4 @@ footer{margin-top:0}
 .nav-links.open{top:104px}
 @media(max-width:900px){ .nav{height:84px} .logo img{height:72px} .nav-links.open{top:84px} }
 @media(max-width:520px){ .nav{height:76px} .logo img{height:64px} .nav-links.open{top:76px} }
+.tagline{font-family:var(--display);font-weight:600;font-style:italic;color:#8a6420;margin:-.4rem 0 .9rem;font-size:1rem}
